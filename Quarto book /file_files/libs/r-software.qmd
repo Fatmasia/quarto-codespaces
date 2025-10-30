@@ -1,0 +1,740 @@
+---
+bibliography: references.bib
+---
+
+# Software
+
+## Statistical software R
+
+### What is R?
+
+**R is a system for statistical computation and graphics.** It consists of a language and a run-time environment with graphical capabilities, a debugger, access to system functions, and the ability to run stored scripts.
+
+The design of R was strongly influenced by two existing languages: S, developed in the 1976 (see Chambers, 1998, 2000), and Scheme. While R resembles S in appearance, its internal structure and semantics are derived from Scheme.
+
+The R project was initiated in 1991 by Ross Ihaka and Robert Gentleman at the University of Auckland, New Zealand. The first R source files appeared in 1993 on the StatLib archive (Department of Statistics, Carnegie Mellon University). In 1995, the source code was released under the GNU General Public License
+
+Version R 1.0.0, released on February 29, 2000, represented an implementation of the S3 object system. On October 4, 2004, R 2.0.0 was published, which largely followed the S4 system but also introduced features beyond it. Since then, R has continued to evolve and today represents a further development of S4, while also incorporating its own unique extensions (see Chambers, 2008).
+
+The **R Core Team** (a group of core developers) is responsible for maintaining R’s base system. Historically, this team has been described as having around 20 members (the exact membership changes over time). The so-called R Core Team is responsible for maintaining and developing the base system of R. Since 2002, these core developers have also been part of the R Foundation for Statistical Computing, which supports the further development of R, promotes research into new statistical methods, provides teaching and training in computer-aided statistics, and organizes international conferences such as useR!
+
+R is a function-based language. This means that all operations are initiated by calling functions, usually with one or more arguments. A function is identified by its name, followed by parentheses that contain the arguments, separated by commas. For example:
+
+`function_name(argument1 = value1, argument2 = value2, ..., argumentn = value)`
+
+We will explore a variety of examples in this book. Some key skills in R include the ability to import and process files from other common statistical packages such as MS Excel, SPSS, Epi Info, Stata, Minitab, SAS, and various versions of S-Plus. R also provides powerful tools for creating high-quality graphics in a wide range of standard image formats. In addition, R supports generating reports in formats such as HTML, XML, LaTeX (and thus DVI, PS, or PDF), OpenDocument, and MS Word. Importantly, R can also embed the underlying code for graphics, making analyses fully transparent and reproducible.
+
+In summary, R can be described as both a programming language and a development environment for statistics and graphics. It is developed and distributed under the terms of the GNU General Public License (GPL-2/GPL-3), which means it can be freely installed on any number of computers without restriction. R is available for all major operating systems, including Windows, Linux, and macOS.
+
+We called up the license function here, with which the license information was made.
+
+```{r}
+#| echo: true
+#| message: true
+## edition of the license information on R 
+license()
+```
+
+If you want to display additional documentation provided with R, you can use `RShowDoc()` with specific topics. For example:
+
+```{r eval=FALSE, include=TRUE}
+RShowDoc("R-lang")  # R language definition
+RShowDoc("FAQ")     # Frequently Asked Questions about R
+```
+
+### Structure of R
+
+R has a **modular design**. It is organized into **libraries**, which in turn contain so-called **packages**. In principle, anyone can contribute new packages (see also Section 5 of the FAQs, R Development Core Team, 2012).
+
+The **“Base” packages** form the fundamental system of R. These are managed and maintained by the R Core Development Team. The current set of base packages is listed in Table 1.1.
+
+| Pakege name | Titel |
+|------------------------------------|------------------------------------|
+| "base" | Base R functions(and datasets before R 2.0.0). |
+| "compiler" | R byte code compiler (added in R 2.13.0). |
+| "datasets" | Base R datasets (added in R 2.0.0). |
+| "graphics" | R functions for base graphics. |
+| "grDevices" | Graphics devices for base and grid graphics (added in R 2.0.0). |
+| "grid" | A rewrite of the graphics layout capabilities, plus some support for interaction. |
+| "methods" | Formally defined methods and classes for R objects, plus other programming tools, as described in the Green Book. |
+| "parallel" | Support for parallel computation, including by forking and by sockets, and random-number generation (added in R 2.14.0). |
+| "splines" | Regression spline functions and classes. |
+| "stats" | R statistical functions. |
+| "stats4" | Statistical functions using S4 classes. |
+| "tcltk" | Interface and language bindings to Tcl/Tk GUI elements. |
+| "tools" | Tools for package development and administration. |
+| "utils" | R utility functions. |
+
+: Table 1.1: The basic packages (Base Packages) by R.
+
+You can display base packages on your own R installation with the following command:
+
+```{r  eval=FALSE, include=TRUE}
+installed.packages(priority = "base")[, "Package"]
+
+```
+
+**“Recommended”** packages: The basic system is expanded in a first stage with so-called recommended packages (see Table 1.2). These are distributed together with R and automatically installed in every standard R setup.
+
+| Package name | Titel |
+|------------------------------------|------------------------------------|
+| "boot" | Functions and datasets for bootstrapping from the book “Boot- strap Methods and Their Applications” by A. C. Davison and D. V. Hinkley, 1997, Cambridge University Press. |
+| "class" | Functions and datasets for bootstrapping from the book “Boot- strap Methods and Their Applications” by A. C. Davison and D. V. Hinkley, 1997, Cambridge University Press. |
+| "cluster" | Functions for cluster analysis. |
+| "codetools" | Code analysis tools. (Recommended for R 2.5.0 or later.) |
+| "foreign" | Functions for reading and writing data stored by statistical soft- ware like Minitab, S, SAS, SPSS, Stata, Systat, etc. |
+| "KernSmooth" | Functions for kernel smoothing (and density estimation) corre- sponding to the book “Kernel Smoothing” by M. P. Wand and M. C. Jones, 1995. |
+| "lattice" | Lattice graphics, an implementation of Trellis Graphics functions. |
+| "MASS" | Functions and datasets from the main package of Venables and Ripley, “Modern Applied Statistics with S”. (Contained in the VR bundle for R versions prior to 2.10.0.) |
+| "Matrix" | A Matrix package. (Recommended for R 2.9.0 or later.) |
+| "mgcv" | Routines for GAMs and other generalized ridge regression pro- blems with multiple smoothing parameter selection by GCV or UBRE. |
+| "nlme" | Fit and compare Gaussian linear and nonlinear mixed-effects mo- dels. |
+| "nnet" | Software for single hidden layer perceptrons (“feed-forward neural networks”), and for multinomial log-linear models. (Con- tained in the VR bundle for R versions prior to 2.10.0.) |
+| "rpart" | Recursive PARTitioning and regression trees. |
+| "spatial" | Functions for kriging and point pattern analysis from “Modern Applied Statistics with S” by W. Venables and B. Ripley. (Con- tained in the VR bundle for R versions prior to 2.10.0.) |
+| "survival" | Functions for survival analysis, including penalized likelihood. |
+
+: Table 1.2: The recommended packages (Recommended Packages) by R.
+
+You can also display recommended packages on your own R installation with the following command:
+
+```{r eval=FALSE, include=TRUE}
+installed.packages(priority = "recommended")[, "Package"]
+
+```
+
+**“Contributed”** pckages: The R ecosystem today is anchored by CRAN and Bioconductor. CRAN currently lists more than 22,800 packages and provides CRAN Task Views (48 topical views) that help users navigate this large collection.
+
+Bioconductor’s latest release (3.21, April 2025) contains more than two thousand Bioconductor software packages (in addition to annotation, experiment-data, and workflow packages), reflecting sustained growth in bioinformatics tooling.
+
+Projects that bridge R to other languages and systems are now dominated by actively maintained tools such as reticulate (R ↔ Python) and Rcpp (R ↔ C++).
+
+For GUIs, Shiny has become the primary framework for interactive applications, while R Commander (Rcmdr) remains a popular point-and-click front end for basic statistics.
+
+```{r,  message=FALSE, warning=FALSE}
+
+# Count CRAN and Bioconductor packages
+# install.packages("BiocManager")  # if needed
+cran_n <- nrow(available.packages())
+bioc_n <- nrow(available.packages(repos = BiocManager::repositories()["BioCsoft"]))
+
+
+cat("CRAN packages:",cran_n,"\n","Bioconductor packages:", bioc_n)
+
+
+```
+
+**R in clinical studies:** The use of R – more precisely the *base* and *recommended* packages, but not the other contributed packages (!) – in clinical studies is discussed in The R Foundation for Statistical Computing (2008). – in clinical studies is discussed in *The R Foundation for Statistical Computing (2008)*. In regulated or pharmaceutical contexts, only these officially distributed packages are treated as part of R’s validated core (see R Foundation guidance, 2021).
+
+**Growth of R**: The free nature and modular structure of R have led to an exponentially growing number of contributed packages over the past two decades (and continuing today). <!--These and other interesting facts about the development of R were presented by John Fox (2008) and Kurt Hornik (2008) at the useR! – The R User Conference 2008. --> Studies have shown an average annual growth rate of nearly 30 % in the number of packages across CRAN and Bioconductor repositories (Bommarito & Bommarito, 2021) [@bommarito2021]. CRAN alone now hosts nearly 20,000 active packages, reflecting the continuous global engagement of the R community.
+
+**Popularity of Software for Data Analysis:** <!--Different approaches to estimate the popularity or market share of software for data analysis are described by Muenchen (2011).   In these comparisons, R also performs very well and can, without exaggeration, be regarded as one of the most important software tools for data analysis. -->
+
+Different approaches to estimate the popularity or market share of software for data analysis have been presented in several recent surveys and studies. In contemporary comparisons, R continues to perform strongly. Analyses show that R remains one of the most widely used environments for statistical computing and data science, with many research teams and data scientists using R alongside Python—accounting for nearly 40–45 % of active data science projects worldwide (Bommarito & Bommarito, 2021; Index Dev, 2024). R retains a particularly strong position in academia, biostatistics, and fields that rely on advanced statistical modeling.
+
+### Installation of R
+
+The latest versions of R for **Windows**, **macOS**, and **Linux** can be downloaded directly from the [Comprehensive R Archive Network (CRAN)](https://cran.r-project.org), which mirrors the R project across many global servers to ensure fast and reliable access.
+
+**Windows** The Windows installer (for both 32-bit and 64-bit systems) is available at: <https://cran.r-project.org/bin/windows/base/> Comprehensive guidance for installation, updating, and uninstallation under Windows can be found in the R for Windows FAQ.
+
+**macOS**\
+The installer packages for macOS can be found at: <https://cran.r-project.org/bin/macosx/> This page also includes a concise installation guide and a macOS-specific FAQ for additional help.
+
+**Linux** CRAN provides distribution-specific repositories for installing R using your package manager. Installation guides and instructions are available for the most common distributions:
+
+-   Ubuntu: <https://cran.r-project.org/bin/linux/ubuntu/>
+
+-   Debian / Ubuntu: <https://cran.r-project.org/bin/linux/debian/>
+
+-   Fedora / RedHat: <https://cran.r-project.org/bin/linux/redhat/>
+
+-   openSUSE: <https://cran.r-project.org/bin/linux/suse/>
+
+::: callout-note
+R is frequently updated with improvements and bug fixes. It is recommended to regularly check CRAN for new releases or use your operating system’s package management tools to keep R and its packages up to date.
+:::
+
+### Installation of expansion packages
+
+Depending on the operating system and the graphical user interface (GUI) being used — if any — there are several ways to install R contributed packages. Packages can also be installed directly from the command line outside of R. More technical details can be found in the official manual *R Installation and Administration*
+
+In this section, we will focus on the basic approaches using the R functions `install.packages()` and `remove.packages()`.
+
+To install a package, such as **MKmisc** [@kohl2012], you can run the following command directly in the R console:
+
+```{r message=FALSE, eval=FALSE}
+# Installation of the package "MKmisc"
+install.packages(pkgs = "MKdescr")
+
+```
+
+If the `repos` parameter is not specified, R will present a list of available CRAN mirrors from which you can select one interactively.\
+Alternatively, you can define the repository globally before installing packages using the `options()` function.\
+This allows R to automatically use the specified CRAN mirror for all future package installations, eliminating the need to specify it each time you call `install.packages()`.
+
+```{r}
+# Set CRAN repository as a global option 
+options(repos = "https://cran.r-project.org")
+```
+
+::: callout-note
+The argument `repos` specifies the CRAN mirror from which the package is downloaded.
+:::
+
+To remove packages, the function `remove.packages()` is available.\
+The following command uninstalls the package **"MKmisc"**:
+
+```{r eval=FALSE,message=FALSE}
+remove.packages("MKdescr")
+```
+
+Important functions for installing and removing contributed packages are summarized in **Table 1.3**.\
+The installed packages can be listed and loaded using the `library()` function.\
+Alternatively, packages can also be loaded with the `require()` function.
+
+```{r ,message=FALSE, warning=FALSE,eval=FALSE}
+# List all installed packages
+library()
+
+# Load the package "MKdescr"
+library(MKdescr)
+
+# Alternatively
+require(MKdescr)
+```
+
+| Function name | Description |
+|------------------------------------|------------------------------------|
+| install.packages | Installs contributed packages. |
+| remove.packages | Uninstalls contributed packages. |
+| available.packages | Lists all contributed packages available from the selected repositories. |
+| old.packages | Lists the packages for which updates are available. |
+| update.packages | Lists and installs the packages for which updates are available. \| |
+| new.packages | Lists packages available in the repositories that are not yet installed. |
+| download.packages | Downloads (but does not install) packages from the repositories. \| |
+| installed.packages | Lists all packages currently installed in the R environment. \| |
+
+: Table 1.3: Important R functions for the installation, removal, and management of extension packages.
+
+::: warning
+A package must be loaded with `library()` or `require()` before you can use its functions. Installing a package alone is not sufficient.
+:::
+
+You can also use the `library()` function to get a quick overview of a package.\
+The following command generates and displays a text file with key information about the package **"MKmisc"**:
+
+```{r}
+# Overview of the package "MKdescr" 
+library(help = MKdescr)
+```
+
+Basic information about any package is contained in its **DESCRIPTION** file, which every CRAN package must include.\
+You can view the contents of this file using the `packageDescription()` function:
+
+```{r}
+# Example: The base package "stats"
+packageDescription("stats")
+
+```
+
+```{r}
+# The recommended package "cluster"
+packageDescription("cluster")
+
+```
+
+```{r}
+# The contributed package "MKdescr"
+packageDescription("MKdescr")
+
+```
+
+### Getting Help in R
+
+R provides multiple ways to access help and documentation. The first place to start is the set of official manuals maintained by the R Core Team, including: *“An Introduction to R”*, *“The R Language Definition”*, *“Writing R Extensions”*, *“R Data Import/Export”*, *“R Installation and Administration”*, *“R Internals”*, and *“The R Reference Index.”* However, these are largely difficult for beginners to understand. The official FAQs (R Development Core Team, 2024) are easier to follow.
+
+In addition, there is a wide range of other resources (see R Core Team, 2024). These include both textbooks and freely available online materials up-to-date and valuable content on both introductory and advanced topics can also be found on the pages of the [**Bioconductor project**](https://bioconductor.org), which provides extensive documentation, training courses, and workshop materials (Bioconductor Core Team, 2024).
+
+After successfully installing R, additional help functionalities become available through several R functions: `?`, `??`, `help()`, `help.search()`, and `help.start()`. The symbols `?` and `??` are shortcuts for the functions `help()` and `help.search()`, respectively. Using `help.start()` opens the HTML-based help system in your default web browser. If you want to display the help page for a specific R object (such as a function or dataset), you can use either `?` or `help()`.
+
+```{r}
+## Help page for the function log
+help(log)
+
+## or shorter
+?log
+
+```
+
+If you do not know the exact name of an object in R, you can search for it using `help.search()` or `??`. It is recommended to use English keywords for the search.
+
+```{r}
+## search everything related to "logarithm"
+help.search("logarithm")
+
+## or shorter
+??logarithm
+
+```
+
+::: callout-note
+The search with `??` or `help.search()` only covers the help pages of installed R packages, not all existing R packages.\
+
+To search across all available R packages, you need to use online search tools, which are explained in more detail below.
+:::
+
+Since 2006, R has offered additional forms of online help and community support, including the R Wiki and the R Community pages maintained by contributors (R Core Team, 2024).\
+
+On the official [R Project website](https://www.r-project.org), users can also find links to several specialized search engines and community-driven resources. A particularly useful feature is the **R Site Search**, which allows users to search across all R packages available on **CRAN**. This search can be performed directly from within R using the function `RSiteSearch()`.
+
+```{r}
+## Opens a webpage with search results for "logarithm"
+#RSiteSearch("logarithm")
+
+```
+
+In this context, the **`sos`** package (Graves et al., 2012) is also very helpful. Let’s start by loading the package:
+
+```{r , eval=FALSE}
+# Load the package
+library(sos)
+```
+
+Now, you can use the `findFn()` function to perform an online search and retrieve the results.
+
+```{r}
+# Search for "logarithm" and download up to the first two result pages
+#sos.log <- findFn("logarithm", maxPages = 2)
+#> found 811 matches; retrieving 2 pages, 40 matches.
+#> Downloaded 34 links in 25 packages.
+
+```
+
+To display a summary of the search results:
+
+```{r}
+# Show a summary of the search results
+#summary(sos.log)
+
+```
+
+If none of the help options introduced so far provide a solution to a specific problem, there is another — the “ultimate” — source of assistance: the extensive collection of R **mailing lists** [@rhelp2012h].\
+These lists offer an effective and fast way to obtain help from the R community.\
+However, it is strongly recommended to first read the *Posting Guide* [@rhelp2012i] before submitting a question.\
+Additionally, you should use the mailing list search tools to check whether your question, or a similar one, has already been asked and answered.
+
+::: callout-warning
+Besides these official channels, there are many other ways to find help online, such as tutorials, blogs, or independent R discussion forums.\
+These resources are not covered in this book.
+:::
+
+There are also web-based help communities. The most active communities include the [RStudio Community](https://community.rstudio.com/), [Stack Overflow](https://stackoverflow.com/questions/tagged/r), and [GitHub Discussions](https://github.com/), where users can ask questions, share reproducible examples, and receive feedback quickly.\
+For bioinformatics and omics-related topics, the [Bioconductor Support Site](https://support.bioconductor.org/) provides specialized guidance.\
+These modern forums combine the accessibility of online platforms with the expertise of the global R community.
+
+In addition to traditional help pages, many R packages also include extended documentation in the form of vignettes.
+
+**Vignettes** are particularly useful when you want to go beyond individual function descriptions and understand how a package can be applied in a real analysis context. A vignette is a long-form tutorial or practical guide included with an R package.
+
+It is much more detailed than a simple \`help()\` page and often provides complete workflows, code examples, and explanations that illustrate typical use cases.
+
+```{r}
+vignette()        # Lists all available vignettes
+vignette("dplyr") # Opens vignette for 'dplyr'
+browseVignettes() # Opens a webpage listing all installed vignettes
+```
+
+### Getting Started with R
+
+In the simplest case, R can be used as an advanced calculator.\
+You can evaluate a wide variety of mathematical functions directly in the R console.
+
+```{r}
+# Exponential function
+exp(2)
+```
+
+```{r}
+# Logarithm (base 10)
+log10(1000)
+
+```
+
+```{r}
+# Gamma function
+gamma(3)
+```
+
+The usual arithmetic operations are also implemented in R.
+
+```{r}
+# Addition
+1+1
+```
+
+```{r}
+# Subtraction
+2 - 1
+```
+
+```{r}
+# Multiplication
+2 * 2
+```
+
+```{r}
+# Division
+3 / 2
+```
+
+```{r}
+# Exponentiation (raising to a power)
+2 ^ 3
+```
+
+```{r}
+# Division with remainder ("modulo")
+5 %% 2
+```
+
+```{r}
+# Integer division (whole-number division)
+5 %/% 2
+```
+
+::: callout-note
+To get help for arithmetic or other operators (such as logical operators), you must enclose them in quotation marks.\
+For example: ?'+' or help('+')
+:::
+
+Of course, you may want to store the results of your calculations. This is done by **assigning** the result of a computation to a variable. In R, the assignment operators `<-` and `=` can be used. More generally, assignment can also be done using the function `assign()`. Venables (2008) provides several good reasons for preferring `<-` in R code.
+
+```{r}
+x <- 2 + 3
+x
+```
+
+```{r}
+y <- 5 - 2
+y
+```
+
+```{r}
+x+y
+```
+
+By typing the name of a variable and pressing the Enter/Return key, R prints the content of that variable. More precisely, this automatically calls the `print()` function, which handles the display of output.
+
+### Working with R
+
+To work with R, it is sufficient to create a text file containing R commands. A simple text editor is enough for this purpose, and by convention such files are saved with the extension **“.r”** or **“.R.”**
+
+However, working in R becomes much more convenient and efficient when using an editor that provides additional functionality such as syntax highlighting, code completion, and direct interaction with the R console.\
+Depending on your operating system, several options are available, allowing each user to choose the setup that best fits their needs.
+
+At present, the most widely used environment for students and professionals alike is RStudio (now known as Posit RStudio). its also my current recommendation for students because it is a free and open-source integrated development environment (IDE) for R.\
+It runs on Linux, Windows, and macOS and provides a comprehensive interface that integrates the R console, script editor, plotting window, and package management tools.\
+For more information, see [Posit RStudio](https://posit.co/products/open-source/rstudio/).
+
+A step beyond standard IDEs are graphical user interfaces (GUIs), which offer point-and-click functionality for users who prefer less direct coding. Several GUIs are available for R, such as R Commander (Fox, 2024), RKWard (Rödiger et al., 2012), and Rattle (Williams, 2021).\
+These interfaces provide access to R’s capabilities through menus and dialogs, making them particularly helpful for beginners and teaching purposes.
+
+### Data Import and Export
+
+R provides a wide variety of options for importing and exporting data. In this section, we will focus on the most fundamental functions. The starting point is the function `scan()`. This function can read data either directly from the console or from a file — the file path can even be a full URL — and store it as a vector or a list in R. The functions described in the following sections are simplified and specialized wrappers around `scan()` that are designed for reading and writing specific file formats. The base R function \`scan()\` was originally used for reading simple data directly from the console or from text files. However, it is rarely used in modern workflows, as newer and more convenient functions such as `read.table()`, `read.csv()`, and the `readr` package functions (`read_csv()`, `read_tsv()`) provide a more efficient and user-friendly way to import data.
+
+| Function name | Description |
+|------------------------------------|------------------------------------|
+| **read_csv()** | Reads comma-separated (CSV) files efficiently. Provided by the `readr` package (tidyverse). Automatically detects column types and supports UTF-8 encoding. |
+| **read_tsv()** | Reads tab-separated (TSV) files (`.tsv`). From the `readr` package. |
+| **read_excel()** | Reads Excel files (`.xls`, `.xlsx`) using the `readxl` package. |
+| **fread()** | Fast import for large delimited files. From the `data.table` package. Very efficient for big data. |
+| **read.table()** | Base R function for reading tabular data into a data frame; rows correspond to observations and columns to variables. |
+| **read.csv()** | A simplified version of `read.table()` that assumes a comma as separator and a dot (`.`) as the decimal point (used in English locales). |
+| **read.csv2()** | Similar to `read.csv()` but assumes a semicolon (`;`) as separator and a comma (`,`) as the decimal point (used in German and European locales). |
+| **read.delim()** | Specialized version of `read.table()` for tab-delimited data, using `"\t"` as separator. |
+| **read.delim2()** | Same as `read.delim()` but uses European-style decimal commas. |
+| **read_fwf()** | Reads fixed-width formatted files. Modern version from the `readr` package. |
+| **read.fwf()** | Base R function for reading fixed-width formatted files (older, slower version). |
+| **read.DIF()** | Reads files in the Data Interchange Format (DIF) and creates a data frame. |
+| **scan()** | Low-level function for reading raw numeric or character data into a vector or list. Rarely used in modern workflows. |
+| **read.fortran()** | Reads files written in fixed formats used by the FORTRAN programming language. |
+| **read.socket()** | Reads character strings (data) from a specified network socket connection. Rarely used. |
+
+**Table 1.4:** Overview of fundamental and modern data import functions in R.
+
+:::: callout-tip
+::: tip
+For most modern workflows, it is recommended to use functions from the `readr`, `readxl`, or `data.table` packages (e.g., `read_csv()`, `read_excel()`, `fread()`).\
+They are faster, more flexible, and automatically handle encoding and missing values.
+:::
+::::
+
+### Data Export in R
+
+The counterparts to the `read.*` functions are the corresponding **`write.*`** functions — such as `write.table()`, `write.csv()`, `write.csv2()`, and `write.socket()`.\
+If you are using a German version of Windows with Microsoft Office, OpenOffice, or LibreOffice, the function `write.csv2()` is particularly useful.\
+It creates a `.csv` file that can be opened directly in Excel or other spreadsheet programs, since it uses the European decimal separator (`,` for decimals and `;` for separating columns).\
+This behavior also applies to Linux and macOS systems.
+
+In modern workflows, additional functions are available for more efficient data export: - `write_csv()` and `write_tsv()` from the **`readr`** package (tidyverse)\
+- `fwrite()` from the **`data.table`** package — optimized for large datasets\
+- `write.xlsx()` from the **`openxlsx`** package — for exporting data directly to Excel format
+
+| Function name | Description |
+|------------------------------------|------------------------------------|
+| **write_csv()** | Writes a data frame to a CSV file quickly and efficiently. From the `readr` package. |
+| **write_tsv()** | Writes a data frame to a tab-separated (TSV) file. From the `readr` package. |
+| **fwrite()** | High-speed data export for large files. From the `data.table` package. |
+| **write.xlsx()** | Writes a data frame directly to an Excel file (`.xlsx`). From the `openxlsx` package. |
+| **write.table()** | Base R function for writing tabular data to a file. |
+| **write.csv()** | Writes a data frame to a CSV file using English decimal and field separators. |
+| **write.csv2()** | Writes a data frame to a CSV file using European (German) separators: comma (`,`) for decimals and semicolon (`;`) for fields. |
+| **write.socket()** | Writes a character string to a specified network socket connection. Rarely used. |
+
+**Table 1.5:** Overview of fundamental and modern data export functions in R.
+
+Another important way to store data in R is by using the functions `save()` and `load()`. These functions handle R’s native file format `.RData`, which stores one or more R objects in a compressed binary file. Use `save()` or `save.image()` to save individual objects or the entire R session:
+
+```{r,eval=FALSE}
+save(x, y, file = "mydata.RData") # saves specific objects 
+save.image(file = "workspace.RData") # saves the entire workspace
+
+```
+
+## Bioconductor
+
+### Introduction
+
+The **Bioconductor project** (Gentleman et al., 2004) provides a comprehensive infrastructure and a rich collection of tools for the analysis and understanding of genomic and other high-throughput biological data. It was launched in 2001 and is built on top of the R statistical programming environment (see Section 1.1).
+
+Like R, Bioconductor is an open-source and open-development project. It is maintained by a core team of developers and scientists, supported by a large international community of contributors. Bioconductor follows a coordinated release schedule — typically two releases per year, synchronized with the corresponding R versions.
+
+As of 2025, Bioconductor hosts more than 2,000 software packages, along with numerous annotation, experiment, and workflow packages.\
+These cover a wide range of applications, including transcriptomics, epigenomics, proteomics, metabolomics, and integrative multi-omics analysis.
+
+The main goals of the Bioconductor project are to:
+
+-   Provide access to powerful statistical and graphical methods for the analysis of genomic and other omics data.
+-   Facilitate the integration of biological metadata into analyses, such as annotation data from Ensembl, NCBI, or UniProt, and literature data from PubMed.
+-   Offer a widely used and extensible software platform that supports the rapid development and sharing of interoperable, scalable analysis tools.
+-   Promote reproducible research and high-quality documentation through standardized workflows and vignettes.
+-   Support the education and training of scientists in computational and statistical methods for the analysis of large-scale biological data.
+
+For more information, visit the official website: <https://www.bioconductor.org>
+
+### Key Features
+
+The main features of Bioconductor can be summarized as follows:
+
+-   **Based on R:**\
+    Bioconductor is built on the R statistical programming language, taking advantage of R’s powerful data structures, statistical modeling, and visualization capabilities.
+
+-   **Open Source and Open Development:**\
+    Like R itself, Bioconductor is fully open source.\
+    Its development is transparent and community-driven, allowing researchers worldwide to contribute, review, and improve software packages.
+
+-   **Comprehensive Documentation through Vignettes:**\
+    Every Bioconductor package must include at least one **vignette** — a task-oriented, narrative-style document that explains the package’s functionality with practical examples and code.\
+    Vignettes serve both as tutorials and as reproducible demonstrations of the package’s use in real analyses.
+
+They can list available vignettes in R using:
+
+```{r}
+browseVignettes()
+
+```
+
+or for a specific package:
+
+```{r}
+browseVignettes("DESeq2")
+
+```
+
+-   **Example Workflows for High-Throughput Genomic Data:**\
+    Bioconductor offers a wide range of curated workflows and case studies that demonstrate best practices for analyzing high-throughput genomic data (Bioconductor Core Team, 2025).\
+    These workflows cover topics such as RNA-seq, single-cell transcriptomics, ChIP-seq, methylation, and multi-omics integration.
+
+-   **Integration with Annotation Databases:**\
+    Many Bioconductor packages include direct links to major biological databases such as **GenBank**, **Entrez Gene**, **PubMed**, and **Ensembl**, making it easy to retrieve gene- or experiment-related metadata within R.
+
+-   **Educational Resources and Training Materials:**\
+    The Bioconductor project provides a large collection of freely available short courses, workshops, and training materials, all accessible online.\
+    These resources support students and researchers in learning modern statistical and computational methods for genomic data analysis.\
+    (Bioconductor Core Team, 2025)
+
+### Installation and Usage
+
+Like any R package, Bioconductor packages can be installed using the base R function `install.packages()`.\
+However, it is strongly recommended to use the Bioconductor-specific installation manager BiocManager, which ensures that all dependencies are installed correctly and that the package versions match your current R version.
+
+To install the BiocManager package (only once):
+
+```{r}
+install.packages("BiocManager")
+```
+
+Then, install Bioconductor packages using:
+
+```{r,eval=FALSE}
+BiocManager::install()
+
+```
+
+This installs the core Bioconductor infrastructure and essential packages. To install a specific Bioconductor package, for example DESeq2, use:
+
+```{r, eval=FALSE}
+BiocManager::install("DESeq2")
+library(DESeq2)
+
+```
+
+To update all Bioconductor packages in your system:
+
+```{r, eval=FALSE}
+BiocManager::install(update = TRUE, ask = FALSE)
+
+```
+
+You can verify your installation and check which version of Bioconductor is running with:
+
+```{r}
+BiocManager::version()
+
+```
+
+For further documentation and a complete package list, visit: <https://www.bioconductor.org>
+
+::: callout-tip
+The recommended way to install Bioconductor packages is through the `BiocManager` package.\
+This ensures compatibility with your R version and automatically installs all dependencies.\
+You can always reinstall or update packages safely with:
+
+BiocManager::install(update = TRUE)
+:::
+
+```{r}
+# Display available vignettes for all installed packages (text output)
+vignette()
+
+# Open an HTML overview of all available vignettes in your web browser
+browseVignettes()
+
+# Display a vignette by its name (for example, the one from MKmisc
+vignette("MKmisc")
+
+```
+
+### Commonly Used Bioconductor Packages
+
+Bioconductor provides specialized packages for nearly every aspect of high-throughput data analysis. The table below lists some of the most widely used and actively maintained packages by application area.
+
+| Analysis type | Example packages | Description |
+|------------------------|------------------------|------------------------|
+| **RNA-seq (bulk transcriptomics)** | `DESeq2`, `edgeR`, `limma` | Differential expression analysis for RNA-seq and microarray data. |
+| **Single-cell RNA-seq** | `SingleCellExperiment`, `scran`, `scater`, `Seurat` | Tools for preprocessing, normalization, and visualization of single-cell data. |
+| **Epigenomics / DNA methylation** | `minfi`, `methylKit`, `ChAMP` | Analysis of DNA methylation and epigenetic data from arrays and sequencing. |
+| **ChIP-seq / ATAC-seq** | `csaw`, `DiffBind`, `ChIPseeker` | Peak detection, differential binding analysis, and genomic annotation. |
+| **Variant and genome analysis** | `VariantAnnotation`, `GenomicRanges`, `SummarizedExperiment` | Frameworks for working with genomic intervals and sequencing variants. |
+| **Multi-omics integration** | `MultiAssayExperiment`, `mixOmics`, `MOFA2` | Integration and joint analysis of transcriptomic, proteomic, and metabolomic data. |
+| **Functional annotation and enrichment** | `clusterProfiler`, `GOstats`, `ReactomePA` | Gene ontology and pathway enrichment analysis. |
+| **Microbiome analysis** | `phyloseq`, `microbiome`, `mia` | Analysis and visualization of microbial community composition. |
+| **Visualization and reporting** | `ComplexHeatmap`, `EnhancedVolcano`, `ggbio` | Advanced visualization tools for genomic and transcriptomic data. |
+| **Reproducible workflows** | `BiocWorkflowTools`, `BiocStyle`, `rmarkdown` | Tools for creating, formatting, and sharing reproducible research workflows. |
+
+**Table 1.6:** Overview of selected Bioconductor packages and their main applications.
+
+::: callout-tip
+A typical Bioconductor workflow starts with importing sequencing data, followed by quality control, normalization, statistical analysis, and visualization.\
+Many packages include vignettes demonstrating complete pipelines — you can open them with: browseVignettes()
+:::
+
+### Example Workflow: Affymetrix Microarray Analysis
+
+The following code represents a simple workflow for processing Affymetrix microarray data. It is adapted from the vignette *builtinMethods* included in the Bioconductor package **`affy`** (Gautier et al., 2004). Before running this example, make sure that the required packages **`affy`** and **`affydata`** are installed:
+
+```{r, eval=FALSE}
+# Install the necessary Bioconductor packages (only once) 
+
+BiocManager::install(c("affy", "affydata"))
+
+
+```
+
+Then, load the packages and perform a basic preprocessing workflow:
+
+```{r,eval=FALSE}
+
+#Installation of required packages
+
+# Supporting dependencies (plogr, RSQLite, AnnotationDbi and hgu95av2cdf)
+install.packages("plogr")        # Logging dependency used by RSQLite
+install.packages("RSQLite")      # Provides a database backend for annotation packages
+# Bioconductor annotation packages
+BiocManager::install("AnnotationDbi")  # Enables database-like access to annotation data
+BiocManager::install("hgu95av2cdf")    # Provides the chip definition file (CDF) for the HG_U95Av2 array
+
+
+# Core Affymetrix analysis packages
+BiocManager::install("affy")      # Provides functions for reading and preprocessing Affymetrix CEL files
+BiocManager::install("affydata")  # Contains example datasets like "Dilution"
+
+
+```
+
+```{r}
+
+# Load the libraries
+library(plogr)         
+library(RSQLite)       
+library(AnnotationDbi)  
+library(hgu95av2cdf) 
+
+library(affy)
+library(affydata)
+
+# Load example affymetrix data
+
+# The "Dilution" dataset contains 4 arrays:
+# - Two tissue types (liver, CNS)
+# - Two RNA concentrations (10 µg and 20 µg)
+# It’s an example for testing normalization and summarization methods.
+
+data(Dilution)
+Dilution
+
+# Basic preprocessing workflow
+eset <- expresso(Dilution,
+                 bgcorrect.method  = "rma",
+                 normalize.method  = "quantiles",
+                 pmcorrect.method  = "pmonly",
+                 summary.method    = "medianpolish")
+
+# Inspect the resulting expressionset object
+
+eset                # View summary of the ExpressionSet
+exprs(eset)[1:5, ]  # Display the first few expression values
+```
+
+::: callout-note
+-   `data(Dilution)` loads a built-in example dataset from the `affydata` package.
+
+    The function `expresso()` performs a complete preprocessing pipeline that includes:
+
+-   Background correction: `bgcorrect.method = "rma"`
+
+-   Normalization: `normalize.method = "quantiles"`
+
+-   PM correction: `pmcorrect.method = "pmonly"`
+
+-   Summarization: `summary.method = "medianpolish"`
+
+The resulting object, `eset`, is an ExpressionSet — a central Bioconductor data structure designed to store processed expression data along with sample and feature metadata.
+:::
+
+::: callout-tip
+While the `affy` package is ideal for learning the principles of microarray analysis, most modern transcriptomics studies are now based on RNA sequencing (RNA-seq).\
+In the upcoming chapters, we will explore how to analyze RNA-seq data using Bioconductor packages such as DESeq2, edgeR, and limma, focusing on normalization, visualization, and differential expression analysis.
+:::

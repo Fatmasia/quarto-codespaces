@@ -1,0 +1,15 @@
+## Welcome {.unlisted .unnumbered}
+
+This book will guide you through the complete analysis workflow for bulk transcriptomics and related omics data using **R** and **Bioconductor**. You will learn how to:
+
+-   Import and organize transcriptomics data in R.
+-   Perform quality control and preprocessing steps for microarray, RNA-seq, RT-qPCR, and mass spectrometry data.
+-   Apply statistical methods including univariate and multivariate analyses, hypothesis testing, and multiple testing correction.
+-   Visualize and interpret results with diagnostic plots, volcano plots, clustering, and principal component analysis.
+-   Conduct integrative and meta-analysis approaches to combine results across studies and gain new biological insights.
+
+By the end of this book, you will be able to carry out a reproducible and comprehensive transcriptomics workflow, from raw data preprocessing to advanced statistical interpretation and biological conclusions.
+
+![Book cover](coverbook.png){width="11cm"}
+
+[Download PDF](files/book.pdf){.btn .btn-primary .btn-lg}

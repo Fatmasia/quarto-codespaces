@@ -1,0 +1,57 @@
+project:
+  type: book
+
+book:
+  title: "Analysis of gene expression data with R and Bioconductor"
+  author: "Matthias Kohl" 
+  date: "9/20/2025"
+  chapters:
+    - index.qmd
+    - preface.qmd
+    - intro.qmd
+    - r-software.qmd
+    - data-import.qmd
+    - Quality-control.qmd
+    - preprocessing.qmd
+    - statistical-analysis.qmd
+    - enrichment-analysis.qmd
+    - r-packages.qmd
+    - summary.qmd
+    - references.qmd
+
+#number-sections: true
+
+bibliography: references.bib
+link-citations: true
+
+#page-navigation: true
+
+# sidebar:
+#    style: "docked"        
+#    search: true
+#    collapse-level: 2
+#   logo: coverbook.png
+
+
+
+#repo-url: https://github.com/...
+#repo-actions: [edit, issue]
+
+
+
+format:
+  html:
+    self-contained: true
+    theme:
+      - cosmo
+      - brand
+  pdf:
+    documentclass: scrreprt
+
+editor: visual
+
+#favicon: coverbook.png      
+
+
+# csl: apa.csl   # optional if you want APA or another style
+

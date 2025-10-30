@@ -1,0 +1,485 @@
+# Quality Control
+
+A detailed quality control (QC) should be an essential part of every statistical data analysis, since the quality of the data is crucial for the validity and generalizability of statistical results. The goal of quality control is not only to assess data quality, but also to verify the assumptions made or required for further data analysis. In this chapter, we address the quality control of raw data. In the case of microarray data, a second quality control after data preprocessing is necessary. We will discuss this second QC step in Chapter 4, together with pre-processing.
+
+## Affymetrix
+
+In the following section, we perform quality control (QC) of Affymetrix microarray data using Bioconductor packages: `arrayQualityMetrics`, `affyPLM`, and `simpleaffy`. These packages provide a comprehensive suite of functions to assess array quality, visualize intensity distributions, identify outlier arrays, and evaluate probe-level model (PLM) residuals. The `arrayQualityMetrics` package, in particular, generates automated HTML reports summarizing multiple QC metrics and visualizations. We will demonstrate these tools using the Dilution dataset from the `affydata` package, which contains four *Human Genome U95A* GeneChips (HG-U95A). We first install and load the required packages:
+
+```{r install_packages, eval=FALSE}
+BiocManager::install(c("affy", "affydata", "hgu95av2cdf",
+                       "arrayQualityMetrics", "affyPLM","gridExtra"))
+
+```
+
+Next, we load the example dataset `Dilution` from the `affydata` package (Gautier, 2011). This dataset consists of four *Human Genome U95 Type A GeneChips (HG-U95A)*. The abbreviation U95 refers to Build 95 of UniGene (NCBI, 2012), which was used to define the probe sets on this array. For the four arrays, two types of complementary RNA (cRNA) samples were hybridized: the letter A represents human liver tissue, and B refers to a cell line derived from the central nervous system. The numbers 10 and 20 indicate the amount of starting material used—specifically, 10 µg and 20 µg of total RNA. This dataset is used to demonstrate dilution effects and perform quality control on microarray data.
+
+The following code loads the necessary packages and dataset:
+
+```{r load_packages, message=FALSE, warning=FALSE}
+#Load necessary libraries
+library(affy)    # Handles Affymetrix microarray data processing
+library(affydata) # Provides the Dilution dataset for demonstration
+library(hgu95av2cdf) # Chip definition file for HG-U95Av2 arrays
+library(arrayQualityMetrics) # Generates comprehensive quality control reports
+library(affyPLM) # Provides NUSE and RLE metrics for additional QC
+library(gridExtra)  # For rendering tables in plots 
+```
+
+```{r load_data}
+# Load the Dilution dataset
+data(Dilution)
+head(pData(Dilution))        # Phenodata (A/B, 10/20 µg)
+head(exprs(Dilution))
+```
+
+The boxplots of raw log₂ intensities can be generated using the `boxplot` function for objects of the class *AffyBatch* from the `affy` package.
+
+### Boxplots of raw intensities
+
+```{r Box_plot_Dilution}
+# Boxplots of raw intensities on log scale
+par(mar = c(5,4,2,1)) 
+boxplot(log2(exprs(Dilution)), las = 2,
+        main = "Raw log2 intensity distributions (CEL)",
+        ylab = "log2 intensity")
+
+# par(mar = c(5,4,2,1)) → Sets the margins of the plot in the order (bottom, left, top, right). 
+#las = 2 → rotates the x-axis labels to be perpendicular, making them easier to read. 
+```
+
+::: callout-note
+Shifted medians or noticeably different spreads across arrays may indicate hybridization or scanning issues. However, moderate differences are common before normalization and do not necessarily reflect a problem with the data.
+:::
+
+Intensity distributions can also be visualized using density plots, which give a smoother view of the data. Here, we use the `hist` function from the `affy` package, which is specifically adapted for *AffyBatch* objects. This plot displays the log₂ intensity distributions of probe-level data across arrays. Similar curve shapes indicate consistent hybridization, while large shifts or irregular patterns may suggest technical problems. Moderate differences, however, are expected before normalization.
+
+### Density plot for raw intensities
+
+```{r Density_plot_Dilution}
+# Density overlays 
+hist(Dilution, log = TRUE, which = "pm", main = "Raw log2 PM intensity densities")
+# which = "pm" tells the function to plot the Perfect Match (PM) probes only (not the mismatch or other probe types).
+```
+
+### **Normalize the data**
+
+Normalization is a key preprocessing step in microarray analysis that aims to remove technical variation between arrays, ensuring that observed differences are primarily biological. Here, we use Robust Multi-array Average (RMA) normalization, which consists of background correction, quantile normalization, and summarization. After applying RMA, the boxplots and density plots typically become more aligned, reflecting more consistent intensity distributions across arrays. This indicates that technical biases such as differences in scanning or hybridization have been minimized, allowing for a more accurate comparison between samples.
+
+```{r Normalization}
+# Normalization
+Dilution_norm <- rma(Dilution, verbose = FALSE)
+head(exprs(Dilution_norm))
+```
+
+::: callout-note
+The Robust Multi-array Average (RMA) method consists of three main steps: background correction, which removes background noise; quantile normalization, which aligns the intensity distributions across arrays; and summarization, which computes a single log₂ expression value per gene. This process reduces technical variation and ensures that differences in expression reflect biological rather than technical factors.
+:::
+
+### Boxplot after normalization
+
+```{r Box_plot_Dilution_norm}
+# Boxplots of raw intensities on log scale
+par(mar = c(5,4,2,1))
+boxplot((exprs(Dilution_norm)), las = 2,
+        main = "Raw log2 intensity distributions (CEL) after normalization", ylab = " intensity")
+
+```
+
+### Density plot after normalization:
+
+```{r density_Dilution_norm}
+E <- exprs(Dilution_norm)
+plot(density(E[,1]), xlab = "log2 expression", ylab = "density",
+     main = "Normalized log2 expression densities", type = "n")
+apply(E, 2, function(x) lines(density(x)))
+
+```
+
+We could generate a quality control report using `arrayQualityMetrics`. Outputs a comprehensive HTML report about the microarray dataset. it also generate plots (boxplots, density plots, MA plots, PCA) to assess data quality of the raw data to get feedback on the experimental procedures.
+
+```{r Dilution_reports, message=FALSE, warning=FALSE}
+
+arrayQualityMetrics(expressionset = Dilution,
+                    outdir = "Dilution_QC_Report",
+                    force = TRUE,
+                    do.logtransform = TRUE)
+```
+
+`arrayQualityMetrics`function executed by specifying an output folder (`outdir`), overwrite possibly existing file (`force`), and applying a log transformation to the intensity values (`do.logtransform`). The generated results can be viewed by opening the `index.html` file located in the specifychosened output directory.
+
+If you’re not sure where the output file is saved, you can use the `getwd()` command
+
+`arrayQualityMetrics` function generates a report with five sections, which we will present in sequence.In the beginning, the report provides an overview table that summarizes the array metadata and results from various outlier detection methods. In addition to the file “index.html,” which contains the report, you will find the various QC plots that are integrated into the report.
+
+At the beginning of the report, there is also a table indicating whether any arrays are to be considered outliers based on the criteria used. In the present case, all arrays are unmarked, as shown by the following excerpt from the report.
+
+![Table with outlier designation of the individual arrays from the QC report of "arrayQualityMetrics" for the Dilution dataset.](images/chapter3/Array%20meta%20data%20.png)
+
+Section 1 examines between-array comparison, providing an overview of how similar or different the arrays are from each other. It begins with a heatmap of pairwise distances, which visualizes how closely related the arrays are, highlighting clusters and potential outliers.
+
+![Heatmap showing the L1 distances between arrays.](images/chapter3/hm.png){width="516"}
+
+![Shows the sum of the L1 distances of each array to all others, where in this case all values are clearly below the outlier threshold of 3.08.](images/chapter3/out%20hm.png){width="413"}
+
+A bar chart then applies an outlier detection criterion, flagging any arrays that exceed a distance threshold. Finally, Principal Component Analysis (PCA) is used to reduce the complexity of the data by summarizing it into a few main dimensions (principal components). Each point on the PCA plot represents an array, and arrays with similar expression patterns cluster closely together, while those that differ appear farther apart.
+
+\<!--# Rewrite
+
+The first two components of a principal component analysis are shown in Figure 3. The first principal component apparently represents primarily the tissue, while the second principal component rather reflects the amount of starting material. Figures 4 and 6 show the distributions of the signal intensities and correspond to the second page of the QC report, which can be generated using the package *affyQCReport*. Figure 5 lists the values of the Kolmogorov–Smirnov statistic for the goodness-of-fit test, in which the distribution of signal intensities of each individual array is compared with the distribution of signal intensities across all arrays. All arrays again remain clearly below the threshold value. Figure 7 shows a so-called mean–SD plot, which allows visualization of the dependence of variability on intensity. For the logarithmized signal intensities, the variability is almost constant across all intensity levels.
+
+--\>
+
+This makes it easier to detect natural groupings, batch effects, or anomalies in the dataset. Together, these visualizations give a clear picture of the relationships between arrays and help identify any irregularities before proceeding with further analysis.
+
+shows the distribution of intensities in the form of boxplots and density estimates.
+
+Section 2 shows the distribution of intensities in the form of boxplots and density estimates. In the boxplots each box represents the distribution of intensities for one array. When the boxes are similar in position and width, it suggests consistency across arrays. However, a box that deviates noticeably may indicate a technical issue or experimental variability. Outlier detection is performed by comparing each array’s distribution to the pooled distribution, helping identify arrays with irregular intensity patterns.
+
+Now we can generate the quality control report again assessing quality of a normalised dataset.
+
+```{r Dilution_norm_reports, message=FALSE, warning=FALSE}
+
+arrayQualityMetrics(expressionset = Dilution_norm,
+                    outdir = "Dilution_norm_QC_Report",
+                    force = TRUE, # Overwrite existing report directory
+                    do.logtransform = FALSE)  # RMA data is already log-transformed
+
+```
+
+We observe certain differences in the signal distributions among the four arrays, which is typical for microarray data. One objective of data preprocessing is to correct for these differences (see Chapter 4).
+
+::: callout-note
+Since gene expression is represented by intensity values ranging from 0 to 2¹⁶ − 1 = 65,535, expression values are usually displayed on a logarithmic scale.
+:::
+
+section 3
+
+\<!--# Figure 7 of the QC report from *arrayQualityMetrics*: Mean–SD plot.\
+
+Section 4 contains plots that examine properties specific to Affymetrix arrays. For example, Figure 8 shows boxplots of the so-called “relative log expression” (RLE). These values are calculated by comparing the expression values of the probe sets on an array with the corresponding median values across all arrays. On average, values close to 0 are expected here, since it is generally assumed that most probe sets do not show differences in expression. --\>
+
+![](images/chapter3/out%20nuse.png){width="435"}
+
+```{r}
+rnaDeg <- AffyRNAdeg(Dilution)
+
+```
+
+```{r}
+plotAffyRNAdeg(rnaDeg)
+```
+
+You can also inspect summary statistics:
+
+```{r}
+summary(rnaDeg)
+```
+
+![](images/chapter3/pmmm.png){width="503"}
+
+The final section of the QC report generated by *arrayQualityMetrics* contains plots that provide insight into the individual quality of the arrays. In the MA plot, the so-called A-value is plotted against the so-called M-value. The A-value is calculated as the mean of the log-intensities of an array and the median of the log-intensities across all arrays. The M-value is defined as the difference between these log-intensities. It is expected that the points will be arranged along the line M = 0. A certain trend for small A-values indicates differing background levels between arrays, whereas a trend for large A-values suggests relatively many saturated values. In the present case, there are again no significant irregularities. Smoothed scatterplots are used for the visualization, which will be discussed in more detail below.
+
+![](images/chapter3/ma.png){width="882"}
+
+*Spatial distribution of M-values.*\
+
+To identify outliers, the sum of the absolute values of the Fourier coefficients for low frequencies is considered. Again, none of the arrays exceed the calculated threshold value.
+
+![](images/chapter3/spm.png){width="761"}
+
+```{r}
+
+```
+
+A very important aspect of gene expression analyses is the reproducibility of the results.\
+
+One way to verify this is by pairwise comparison of the expression values using scatterplots.\
+
+Due to the large number of values, enormous graphic files are created when a classical scatterplot is generated.\
+
+A solution is a *smoothed scatterplot*, which can be produced using the function **smoothScatter** from the package *"graphics"* (R Development Core Team, 2012k).\
+
+For arrays 1 and 3, on which the same tissue was hybridized but with different initial quantities, we obtain a **Spearman correlation** of **0.975** and the following *smoothed scatterplot*.
+
+```{r}
+
+## Load the package
+library(graphics)
+
+## Create the smoothed scatterplot
+smoothScatter(log2(exprs(Dilution)[,1]), log2(exprs(Dilution)[,3]),
+  xlab = "log2 expression from Array 1",
+  ylab = "log2 expression from Array 3")
+
+## Add the bisecting line
+abline(a = 0, b = 1)
+```
+
+```{r,eval=FALSE}
+
+## Installation of the package
+install.packages("hexbin", repos = "http://cran.at.r-project.org")
+
+```
+
+```{r}
+## Loading the package
+library(hexbin)
+library(lattice)
+```
+
+Now we can create the corresponding plot, where the legend on the right side of the plot indicates how many points fall within each of the colored hexagons.
+
+```{r}
+## Create a dataframe with log2 intensities
+exprData <- data.frame(Array1 = log2(exprs(Dilution)[,1]),
+                       Array3 = log2(exprs(Dilution)[,3]))
+
+## Generate the plot
+hexbinplot(Array3 ~ Array1, exprData,
+  colramp = colorRampPalette(c("white", blues9)),  ## colors
+  panel = function(...) {
+    panel.hexbinplot(...)  ## Hexbin plot
+    panel.abline(a = 0, b = 1)  ## Diagonal line (bisector)
+  },
+  ## log2 transformation of the data
+  trans = log2, inv = function(x) { 2^x }
+)
+
+```
+
+This R code creates a **Hexbin plot** comparing two arrays (Array 1 and Array 3).\
+
+It represents data density by dividing the scatter area into **hexagonal bins**, with darker shades indicating more data points in that area.\
+
+The diagonal line (`a = 0, b = 1`) marks perfect agreement between both arrays.
+
+## Illumina
+
+We begin our examination of Illumina BeadArray data with quality control of bead-level data. One initial approach is to create a graphical representation of the BeadArrays. For demonstration purposes, we use data from the R package `beadarrayExampleData` (Dunning, 2011).
+
+First, we install the required packages. Additionally, we install the `RColorBrewer` package (Neuwirth, 2011), which contains different color palettes.
+
+```{r, eval=FALSE}
+## Installation of the packages
+BiocManager::install("BiocInstaller")
+install.packages("RColorBrewer")
+BiocManager::install("illuminaHumanv2.db")
+```
+
+```{r}
+
+## Load the packages
+library(beadarray)
+library(illuminaHumanv3.db)
+library(beadarrayExampleData)
+library(RColorBrewer)
+```
+
+```{r Load_illumina_data}
+## Load the data
+data(exampleBLData)
+```
+
+```{r Create_color_palette}
+## Create color palette
+mycol <- brewer.pal(3, "Set1")
+```
+
+We then generate an image of the second BeadArray using the `imageplot()` function from the `beadarray` package (Dunning et al., 2007).
+
+```{r}
+## Using the package name and :: ensures that the correct function is called.  
+## There is a potential naming conflict with a function of the same name from the package "marray".  
+
+beadarray::imageplot(exampleBLData, array = 2, low = mycol[2], high = mycol[1])
+
+```
+
+::: callout-warning
+The more packages you use in an R session, the greater the risk that objects (functions, datasets, etc.) will have identical names. All R packages must have what is called a *namespace*. By specifying the package name and using the operator `::`, you can ensure that the correct function from the intended package is called. You can use `find()` or `getAnywhere()` function to locate all functions with the same name across different packages.
+:::
+
+An artifact appears on the left side of the selected BeadArray. Specifically, the BASH algorithm by Cairns et al. (2008) can also be used to identify spatial artifacts. The beads identified in this way are referred to as masked and can be graphically displayed using the showArrayMask function.
+
+### Graphical representation of the positions of the masked beads of an Illumina BeadArray.
+
+```{r}
+## Create a plot of the masked bead types
+showArrayMask(exampleBLData, array = 2)
+
+```
+
+Another option is to use the function `outlierplot()`, which allows you to display so-called outliers graphically. According to Illumina’s definition, outliers are beads whose signal intensities deviate by more than three times the MAD (Median Absolute Deviation) from the median signal intensity of their respective bead type. In the resulting plot: Blue dots represent beads with signal intensities lower than expected (downward outliers). Red dots represent beads with intensities higher than expected (upward outliers).
+
+### Graphical representation of the positions of the outlier beads of an Illumina BeadArray.
+
+```{r}
+## Create outlier plot
+outlierplot(exampleBLData, 
+            array = 2,
+            lowOutlierCol = mycol[2],
+            highOutlierCol = mycol[1])
+```
+
+In the two preceding images, the artifact identified in the first image is clearly visible again, this time in the form of masked beads or outlier beads.
+
+As with most array technologies, a BeadArray also contains various control probes; besides the actual probes for genes, there are built-in *technical control probes* to help assess array quality see *Illumina Inc. (2010)*. We can identify the corresponding bead types using the function makeControlProfile(). We can use this function to automatically list and categorize all control beads on the array
+
+Code for identifying controls:
+
+```{r}
+# load the packages 
+library(illuminaHumanv2.db)
+library(illuminaHumanv3.db)
+library(beadarray)
+
+```
+
+```{r}
+## Controls for BeadArrays Version 2
+tab2 <- beadarray::makeControlProfile("Humanv2")  
+table(tab2$Tag)
+
+## Controls for BeadArrays Version 3
+tab3 <- beadarray::makeControlProfile("Humanv3")
+table(tab3$Tag)
+```
+
+Labeling controls: only high if the activation oligos were added; otherwise ≈ background (near green lines). Low-stringency PM vs MM2: PM \> MM2. Cy3 hybridization controls: above background ⇒ good hybridization. Negative controls: define background/noise (green lines); should be low/tight. Positive controls (biotin, housekeepers): clearly above background; large spread or low levels may flag issues.
+
+You can get a quick overview of the expression levels of all control probes using the function `makeQCTable`. By default, this function calculates the mean (Mean) and the standard deviation (Sd) for each control type.
+
+```{r}
+makeQCTable(exampleBLData)
+```
+
+The function `makeQCTable()` summarizes Illumina BeadArray control probe intensities for each array. It calculates the mean and standard deviation for control types such as *biotin*, *Cy3 hybridization*, *housekeeping*, *labeling*, and *negative* probes. Positive controls (e.g., biotin, Cy3_hyb) should show high signal intensities, whereas negative controls should remain low. Comparing these means across arrays allows for quick assessment of labeling quality, hybridization success, and overall array consistency.
+
+A slightly clearer overview can be obtained through a graphical representation in the form of boxplots, which is generated by the function `combinedControlPlot()`.
+
+**Boxplots of the signal intensities of control bead types.**
+
+```{r}
+## Create a boxplot overview of all control types
+combinedControlPlot(exampleBLData)
+
+```
+
+By adding special oligonucleotides to the processed sample, the labeling controls can be activated. If this is not done—as apparently in the present case—these control bead types show expression at background level, whose boundary region is indicated by three green lines. The low-stringency bead types occur in pairs: “perfect match” (PM) and “mismatch” (MM2). Here, the expression of the PM bead types should be higher than that of the MM2 bead types.
+
+There are also Cy3 hybridization controls that indicate whether the hybridization succeeded. Accordingly, the expression of these bead types should lie above background intensity. Furthermore, one distinguishes between positive and negative controls. In the figure, the negative controls appear as green lines, representing background intensity and background noise. The positive controls should have signal intensities clearly above background. Illumina distinguishes, among others, between housekeepers and biotin bead types. The expression of these special control bead types can also be visualized with the function `poscontPlot`.
+
+**Graphical representation of the signal intensities of the positive controls** **of an Illumina BeadArray.**
+
+```{r}
+## Plot of the positive controls
+poscontPlot(exampleBLData, array = 2, colList = mycol[2:3],
+            main = "Positive Controls")
+
+## Add legend to the plot
+legend("topright", legend = c("Housekeeper", "Biotin"), fill = mycol[2:3])
+
+```
+
+The quality control steps presented above are summarized in the function `expressionQCPipeline`, which generates a report in HTML format.
+
+```{r, eval=FALSE}
+BiocManager::install(c("annotate", "geneplotter"))  
+```
+
+```{r}
+library(annotate)
+library(geneplotter) 
+```
+
+```{r}
+## Automated generation of QC reports in HTML format
+
+dir.create("BeadLevelDataQC", showWarnings = FALSE)  # ensure output dir exists
+#expressionQCPipeline(exampleBLData, qcDir = "BeadLevelDataQC")
+```
+
+The reports for the individual BeadArrays can be found in the subdirectory “BeadLevelDataQC.”
+
+::: callout-note
+The possibilities for quality control of bead-level data offered by the `beadarray` package are very diverse and can be controlled and further refined via corresponding parameters of the presented functions.
+:::
+
+In many cases, however, one does not have the bead-level data, but only has access to Bead-Summary data. We will describe the quality control of this type of data in more detail below. We will once again use example data from the 'beadarrayExampleData' package (Dunning (2011)) and thereby demonstrate the capabilities of the 'beadarray' package.
+
+```{r}
+## Load the data
+data(exampleSummaryData)
+exampleSummaryData
+```
+
+Information about the bead types used on the BeadArrays can be accessed using the function `fData`.
+
+```{r}
+## Show the first rows (head) of the slot "featureData" (fData)
+head(fData(exampleSummaryData))
+```
+
+```{r}
+## Absolute frequencies (table) of the bead type status
+table(fData(exampleSummaryData)[, "Status"])
+```
+
+In the present case, we see that there are a total of 780 bead types that function as controls, and 48,797 bead types that are classified as regular. A first possibility for the quality control of Bead-Summary data is to display the number of beads per bead type in the form of box plots.
+
+```{r, warning=FALSE, message=FALSE}
+## Extract the Green Channel Signal Intensities
+exSumData <- channel(exampleSummaryData, "G")
+## 2. Boxplot of the Number of Beads per Bead Type
+boxplot(exSumData, what = "nObservations")
+```
+
+We see a certain variability in the values, which is mainly caused by the removal of outliers when summarizing the bead-level data to the bead-summary data. Thus, this plot also indirectly indicates the number of outliers in the bead values, and BeadArrays with lower boxes point to a poorer data quality. A further possibility for quality control is to look at the beads according to their status. In the following figures, we will use the log2-transformed Bead-Summary data, since the transition to logarithmic expression values improves the clarity of the displays.
+
+```{r ,warning=FALSE, message=FALSE}
+## Box plot of the signal intensities separated/divided by BeadArray and Status
+boxplot(exSumData, probeFactor = "Status")
+```
+
+With this figure, we can display the strength of the expression signals (regular) in comparison to the background (negative). If the difference is small, this can also point to quality problems. Finally, we can, of course, also display the expression signals themselves and compare the BeadArrays with one another in this regard.
+
+```{r}
+## Boxplot of the signal intensities divided by BeadArray
+boxplot(exSumData)
+```
+
+The BeadArrays 4616443081_B and 4616443081_H show clear irregularities. It is important to examine these boxplots again after preprocessing the data to determine whether these pronounced differences were reduced or even balanced out by the preprocessing steps.
+
+Another way to visualize comparative results for Illumina data is through so-called MA plots. For each pair of BeadArrays, the x-axis shows the average expression (A-values), and the y-axis shows the difference in expression (log-ratio, M-values). We can create such a plot using the function `plotMAXY`. We use only a selection of BeadArrays, since including too many can make the plot confusing and result in very large image files.
+
+**MA plots for comparing the signal intensities of two BeadArrays.**
+
+```{r}
+library(limma)
+
+# Example comparing two arrays
+# x <- exprs(exSumData)
+# plotMA(x[, 7], x[, 8], main = "MA Plot: Array7 vs Array8")
+```
+
+The figure shows very clear irregularities. In the upper triangle, the values should fluctuate around 0, and in the lower triangle, they should align around the diagonal line (y = x).
+
+::: callout-note
+-   `lotMAXY()` compares signal intensities between pairs of arrays.
+
+It plots: A-values (x-axis) → average intensity between two arrays and M-values (y-axis) → log-ratio (difference) between the two arrays
+
+-   Ideally, points cluster around M = 0 (no systematic bias)
+
+-   The bottom triangle (scatterplots) should lie near y = x, indicating good reproducibility.
+
+-   Deviations or shifts (as seen here) show array-specific problems or intensity bias.
+:::
+
+For quality control of bead-summary data, we can use the Bioconductor package `arrayQualityMetrics` (Kauffmann et al., 2009), just as we do for Affymetrix data. The function `arrayQualityMetrics` can also be applied to objects of the class `ExpressionSetIllumina`, which is used in the `beadarray` package for bead-summary data. However, before doing this, we first need to replace a missing value (NA) in the BeadArray 4616494005_A so that the `arrayQualityMetrics` function can be applied properly.
+
+```{r}
+
+```

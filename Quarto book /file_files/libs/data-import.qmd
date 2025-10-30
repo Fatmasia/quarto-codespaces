@@ -1,0 +1,444 @@
+---
+bibliography: references.bib
+---
+
+# Data import
+
+Before discussing the specific options for importing gene expression data, it should be emphasized that R already offers extensive general capabilities for data import. In particular, R provides a wide variety of functions for reading text files, so no additional tools are required to import well-formatted text data. Many of the functions introduced in this section build on the standard R functions already presented in Section 1.1.8 and essentially consist of one or more calls to these functions. Depending on the array technology used to generate the gene expression data, various import methods are available. The following sections present some of the most important R and Bioconductor packages relevant for this purpose.
+
+## Affymetrix
+
+One of the leading microarray technologies was developed by Affymetrix Inc., a company that used photolithography to manufacture microarrays and introduced the first commercial microarray in 1994. Affymetrix GeneChip® arrays consist of a large number of microscopic cells.
+
+![Structure of an Affymetrix GeneChip® microarray. Each chip (approximately 1.28 × 1.28 cm) contains millions of microscopic probe cells (5 × 5 µm each). Within each probe cell, millions of identical single-stranded DNA oligonucleotide probes are attached to the surface. Each probe has a unique nucleotide sequence designed to hybridize specifically with complementary target RNA or DNA fragments during gene expression analysis.](images/Affymetrix.png){width="807"}
+
+Affymetrix uses two types of short oligonucleotide probes:
+
+-   Perfect Match (PM) probes, which contain an exact subsequence of the target sequence.
+
+-   Mismatch (MM) probes, which are identical to the PM probes except for a single nucleotide substitution in the middle position — the base is replaced by its Watson–Crick complement (i.e., adenine (A) ↔ thymine (T), and guanine (G) ↔ cytosine (C)).
+
+These probes are always designed in pairs (PM–MM). The expression level of a gene is not derived from a single probe pair but from a *set of multiple probe pairs* that together cover the target sequence. This collection is referred to as a probe set. For more details on the technology, see [Affymetrix Inc.]{.underline} (2002) and the company’s technical documentation (e.g., Affymetrix Inc., 2012).
+
+![Schematic representation of Perfect Match (PM) and Mismatch (MM) probes on an Affymetrix GeneChip®. Each probe cell contains millions of identical short oligonucleotide probes. PM probes are fully complementary to the target sequence, while MM probes differ by a single nucleotide substitution. These paired probes are used to estimate and correct for non-specific hybridization, providing more accurate gene expression measurements.](images/aff.png){width="511"}
+
+To import files generated using the Affymetrix system, functions from various Bioconductor packages can be used. The most important of these is the Bioconductor package `affxparser` (Bengtsson et al., 2012). It provides functions for fast and memory-efficient parsing of Affymetrix files and makes use of the so-called Fusion SDK provided by Affymetrix Inc. (Affymetrix Inc., 2011). Since the import functions, such as `readCel`, only return lists of numerical values, it is recommended not to use this package directly, but rather in combination with the R package `aroma.affymetrix` (Bengtsson et al., 2008), which additionally provides data classes and analysis functions. Both packages are part of the aroma project (Bengtsson, 2012), which offers extensive functionality for analyzing all types of Affymetrix data. Due to its memory-efficient implementation, this project is particularly useful when a large number of arrays are analyzed simultaneously. However, the high flexibility of these packages also means that their use is more complex than with the standard packages that will be introduced below. Therefore, we will not go into further detail on these packages in this book. The fundamental Bioconductor package for the analysis of Affymetrix GeneChip array data is `affy` (Gautier et al., 2004). Among other things, it includes the functions `read.affybatch` and `ReadAffy`, which can be used to import the CEL files generated during the scanning of GeneChip arrays.
+
+For demonstration purposes, we will load a dataset from the Bioconductor package **`affydata`** (Gautier, 2011) and use the corresponding annotation package **`hgu133acdf`** (The Bioconductor Project, 2012). We begin by installing the required packages.
+
+### **Example of loading Affymetrix CEL files in R**
+
+```{r  install_affy,eval=FALSE}
+
+# Install the required packages
+BiocManager::install(c("affy", "affydata", "hgu133acdf"))
+
+```
+
+```{r load affy,message=FALSE,warning=FALSE,results='hide'}
+## Load the necessary packages
+library(affy)
+library(affydata)
+library(hgu133acdf)
+```
+
+```{r import_affy,error=TRUE}
+
+## Path to example data
+path_affydata <- system.file("celfiles", package = "affydata")
+
+## List CEL files
+cel_files <- list.celfiles(path = path_affydata, full.names = TRUE)
+
+## Read CEL files
+data_affy <- ReadAffy(filenames = cel_files[1])
+
+## Display the object
+data_affy
+```
+
+The result of importing the CEL files is an object of the class `AffyBatch`, which can store the measured intensities from multiple GeneChip arrays. This class is derived from the more general `eSet` class provided by Biobase. The `eSet` class serves as a core container structure for storing both genomic data (e.g., expression values) and the associated experimental metadata (e.g., sample information, annotation, and protocol details). To explore the structure of this class and its components (called *slots* in S4 object-oriented programming), you can use the following command:
+
+```{r eset_structure}
+getClass("eSet")
+
+```
+
+The `eSet` class is composed of several important slots that organize the experimental data and its associated metadata in a structured way:
+
+-   `assayData` – This slot is used to store the measured data. It consists of a list or an environment that contains one or more matrices of the same dimensions. The rows of these matrices typically correspond to features (e.g., probes or genes), while the columns correspond to samples.
+
+-   `phenoData` – This slot contains variables that describe the phenotypes or experimental conditions of the samples (i.e., the columns in the `assayData` slot). The data is stored in an `AnnotatedDataFrame`, which extends the basic `data.frame` structure with additional metadata.
+
+-   `featureData` – This slot holds variables that describe the features (i.e., the rows in the `assayData` slot). It is usually based on the annotation specified in the `annotation` slot. Like `phenoData`, it is also an `AnnotatedDataFrame`.
+
+-   `experimentData` – This slot contains details about the experimental methods and design. The structure follows the recommendations of the [Functional Genomics Data Society]{.underline} (FGED).
+
+-   `annotation` – This slot stores the name of the annotation package used (e.g., `hgu133a` for the HG-U133A array). It links the data to gene-level information such as gene symbols, descriptions, or transcript IDs.
+
+-   `protocolData` – This slot contains variables generated by the experimental equipment. These variables provide additional information about the samples (i.e., the columns in the `assayData` slot). Like `phenoData` and `featureData`, it is an `AnnotatedDataFrame`
+
+::: callout-warning
+In most cases, we do not need to deal directly with these internal slots when analyzing gene expression data. Instead, Bioconductor provides a set of accessor methods—special functions designed to access or modify the content of these objects in a structured and user-friendly way.\
+
+Details can be found in the *“Methods”* section of the help page for the `eSet` class, which can be opened using the command `?eSet`. In the following chapters, we will use only a small subset of these available methods.
+:::
+
+The raw fluorescence intensities measured by the scanner are stored within the `assayData` slot of the `AffyBatch` object. This slot contains the probe-level data before any background correction, normalization, or summarization steps. In practice, we rarely access this slot directly, but it’s helpful to know where the raw data live and how to inspect them. You can extract these values using the function **`exprs()`**, which retrieves the expression (intensity) matrix stored inside `assayData`. Each row corresponds to a probe
+
+```{r extract_raw_affy}
+# Extract the raw intensity matrix
+raw_values <- exprs(data_affy)
+head(raw_values)
+```
+
+### **Example of downloading real CEL files from GEO**
+
+```{r install_geoquery,eval=FALSE}
+# Install Bioconductor package
+BiocManager::install("GEOquery")
+
+```
+
+```{r load_geoquery,warning=FALSE, message=FALSE}
+
+# Load library
+library(GEOquery)
+
+# Example: Download a GEO dataset (GSE package ID)
+gse <- getGEO("GSE228408", GSEMatrix = TRUE)
+
+
+# Check what is included
+summary(gse)
+exprs_data <- exprs(gse[[1]]) 
+head(exprs_data)
+
+```
+
+The table shows the gene expression matrix extracted from a GEO microarray dataset. Each row represents a gene (or probe), and each column represents a sample. The values indicate the measured expression levels log₂-transformed of each gene in each sample. Higher values reflect higher gene expression levels within the respective samples.
+
+## Illumina
+
+Illumina BeadArrays are composed of microscopic silica beads, each approximately 3 μm in diameter, which are randomly arranged on a fiber-optic bundle or a flat silica slide. Each bead is coated with hundreds of thousands of copies of a specific oligonucleotide sequence, and each bead belongs to a defined bead type. Importantly, each bead type ievel data. These raw bead-level measurements are then summarized across replicates to produce bead-summary data, which represent the final expression values for each bead type.
+
+![](images/illumena.png){width="473"}
+
+In this book, we will focus on single-channel gene expression BeadArrays. In addition to gene expression profiling, Illumina BeadArrays can also be used for other applications, including SNP genotyping, DNA methylation profiling, and copy number variation (CNV) analysis (see Kuhn et al., 2004). If the aggregation of bead-level data has already been performed using [BeadStudio]{.underline} or [GenomeStudio]{.underline}, the resulting files can be imported directly into R using the functions `lumiR()` and `lumiR.batch()` from the [lumi]{.underline} package \[\@du2008\]. `lumiR()` is designed to import a single file, while `lumiR.batch()` allows you to import multiple files at once, making it more efficient for larger studies.
+
+### **Example of Importing a GenomeStudio “Probe Profile” File from GEO**
+
+n this example, we will demonstrate how to download a publicly available GenomeStudio *Probe Profile* file from GEO and import it using lumiR().
+
+```{r install_lumi,eval=FALSE}
+## Install required packages
+BiocManager::install(c("lumi", "GEOquery", "R.utils"))
+```
+
+```{r load_lumi, message=FALSE,warning=FALSE}
+## Load the packages
+library(lumi)
+library(R.utils)
+library(GEOquery)
+```
+
+```{r illumina_download_probe}
+# choose a working folder
+dir.create("geo_dl", showWarnings = FALSE)
+# fetch supplementary files for this GSM (downloads a .txt.gz)
+getGEOSuppFiles("GSM418285", baseDir = "geo_dl")
+#Download a Probe Profile TXT from GEO. This GSM accession has a supplementary Probe Profile TXT (compressed as .txt.gz): GSM418285.
+# This creates: geo_dl/GSM418285/GSM418285.txt.gz
+
+```
+
+Unzip the file:
+
+```{r illumina_unzip_probe}
+gunzip("geo_dl/GSM418285/GSM418285.txt.gz", overwrite = TRUE)
+# Now you have: geo_dl/GSM418285/GSM418285.txt
+```
+
+Import the file with **`lumiR()`**:
+
+```{r illumina_import_probe}
+dat.lumi <- lumiR(file = "geo_dl/GSM418285/GSM418285.txt", QC = FALSE)
+dat.lumi
+
+```
+
+Quick peek at the imported data:
+
+```{r illumina_exprs_peek}
+exprs(dat.lumi)[1:5, ]
+```
+
+The command displays the first five probe expression values from the imported Illumina dataset, showing raw intensity measurements for a single sample.
+
+### **Example of Built-in Dataset**
+
+For demonstration purposes, we can also use the `exampleSummaryData` dataset from the `beadarrayExampleData` package. This dataset can be loaded directly into R without handling raw bead-level measurements. It is stored in an `ExpressionSetIllumina` object compatible with standard Bioconductor methods.
+
+```{r install_beadarray,eval=FALSE, warning=FALSE, message=FALSE}
+BiocManager::install(c("beadarray", "beadarrayExampleData"))
+
+```
+
+```{r load_beadarray, message=FALSE, warning=FALSE}
+library(beadarray)
+library(beadarrayExampleData)
+data("exampleSummaryData")  # load the example data into your session
+
+```
+
+From here, you can inspect expression values via `exprs()`, sample metadata via `pData()`, and feature information via `featureData()`.
+
+```{r illumina_exprs_example}
+# exampleSummaryData
+illumina_exprs_data<-exprs(exampleSummaryData)   # expression matrix
+illumina_exprs_data[1:5,1:5 ] # View first few values
+#The command exprs(exampleSummaryData)[1:5, 1:5] displays the first five probes and their log₂-transformed expression levels across five Illumina microarray samples.
+
+featureData(exampleSummaryData)[1:5, ] # probe annotations
+pData(exampleSummaryData)
+annotation(exampleSummaryData)
+
+```
+
+Information about the "exampleSummaryData" class
+
+```{r illumina_class_info}
+getClass(exampleSummaryData)
+```
+
+### Example of Importing Bead-Level Illumina Data
+
+This section demonstrates how to read bead-level Illumina microarray data, which represents the rawest form of Illumina measurements. The function `readIllumina()` can directly extract intensity values from the image files generated by the Illumina BeadArray scanner, enabling full preprocessing within R, including background correction, intensity extraction, and normalization. The example uses the `BeadArrayUseCases` package (Dunning et al., 2012c), which provides sample bead-level datasets, and the annotation package `illuminaHumanv3.db` (Dunning et al., 2012b), which links Illumina probe IDs to corresponding biological information such as gene names and transcript identifiers.
+
+```{r install_illumina_bead,eval=FALSE}
+BiocManager::install(c("illuminaHumanv3.db","AnnotationHub"
+                       ,"BeadArrayUseCases"))
+```
+
+The annotation package links each Illumina probe ID to biological information such as gene names and transcript identifiers.
+
+```{r load_illumina_bead, eval=FALSE}
+library(illuminaHumanv3.db)
+library(AnnotationHub)
+library(BeadArrayUseCases)
+library(beadarray)
+```
+
+It is not necessary to load the `BeadArrayUseCases` package itself because the example data can be accessed directly from its installation directory.
+
+```{r illumina_path_list, message=FALSE, warning=FALSE}
+#Find the data folder
+path <- system.file("extdata/Chips", package = "BeadArrayUseCases")
+
+path
+list.files(path)
+
+ss   <- file.path(path, "sampleSheet.csv") #Full file path
+ss
+read.csv(ss, nrows = 3) 
+
+```
+
+```{r illumina_read,warning=FALSE,message=FALSE}
+
+BLData <- readIllumina(
+  dir                = path,
+  sampleSheet        = ss,      
+  fileExt            = "", # files are named like 4613710052 (no .txt)
+  useImages          = FALSE,
+  illuminaAnnotation = "Humanv3"
+)
+
+BLData
+
+```
+
+“Humanv3” refers to the Illumina HumanHT-12 version 3 Expression BeadChip platform, which contains approximately 48,000 probes designed to measure gene expression in human samples. The annotation package `illuminaHumanv3.db` links these probe IDs to corresponding gene symbols and biological information
+
+**Quick checks**
+
+```{r illumina_read_bead,warning=FALSE,message=FALSE, eval=FALSE}
+# summarize bead-level data (averaging bead replicates)
+BLData_summary <- summarize(BLData)
+
+# now you can use exprs(), pData(), fData()
+head(exprs(BLData_summary))
+```
+
+The object returned by `readIllumina()` belongs to the `beadLevelData` class, which mainly consists of a list structure containing the raw bead-level measurements for each array.
+
+```{r illumina_class_bead}
+getClass("beadLevelData")
+```
+
+Finally, it should be mentioned that the function `read.ilmn` from the `limma` package (Smyth, 2005) can also be used to import “Probe Profile” files. This package will be used repeatedly throughout the following chapters and provides various functions for the analysis of gene expression data. In particular, it is one of the standard packages for applying linear models, using empirical Bayes methods for statistical inference (see Chapter 5).
+
+In current workflows, `read.ilmn()` is particularly useful for Illumina expression data exported from GenomeStudio, while `read.idat()` and `neqc()` in the same package support modern IDAT-based pipelines.
+
+## Other array technologies
+
+In this section, we introduce important packages for the analysis of microarray data that provide flexible import functions for various array technologies and result file formats. The `marray` package (Yang et al., 2009) includes functions such as `read.marrayRaw()`, `read.GenePix()`, `read.SMD()`, `read.Spot()`, and `read.Agilent()`, which allow users to import data from several common microarray scanners and software platforms — including Spot, Agilent, GenePix, and SMD (Stanford Microarray Database).
+
+### Importing Example Spot Files
+
+```{r install_marray,eval=FALSE}
+BiocManager::install("marray")
+
+```
+
+```{r load_marray, messege=FALSE, warning=FALSE}
+library(marray)
+```
+
+As a first step, we read in the experimental information.
+
+```{r marray_read_info }
+# Path to the example data
+Path <- system.file("swirldata", package = "marray")
+
+# List all files in the directory
+Files <- list.files(Path, full.names = TRUE)
+
+# Read the experimental information
+Exp.Info <- read.marrayInfo(Files[6])
+
+# Display a summary of the experiment information
+summary(Exp.Info)
+
+```
+
+::: callout-tip
+The example dataset `swirldata` comes from a two-color microarray experiment often used to demonstrate normalization and visualization methods in the `marray` package.
+:::
+
+After importing the experimental information, the result is an object of the class `marrayInfo`. It contains metadata about each microarray slide, such as the slide number, experimental conditions, dye channels (Cy3 and Cy5), and additional notes.
+
+```{r marray_info}
+# Show the object
+Exp.Info
+
+# Access slots (S4)
+Exp.Info@maLabels   # character vector
+Exp.Info@maInfo     # data.frame with slide, Cy3/Cy5, date, comments
+Exp.Info@maNotes    # notes
+
+# OR: use accessors
+marray::maLabels(Exp.Info)
+marray::maInfo(Exp.Info)
+marray::maNotes(Exp.Info)
+
+# Open in the RStudio viewer
+View(marray::maInfo(Exp.Info))
+
+```
+
+To inspect the structure of this class, you can use:
+
+```{r marray_class_info}
+# Display information about the "marrayInfo" class
+getClass("marrayInfo")
+
+```
+
+In the second step, we load the corresponding GAL file, which contains details about the array layout and spot annotation.
+
+```{r marray_read_gal}
+
+Path <- system.file("swirldata", package = "marray")
+
+# Read the GAL file
+Array.Info <- read.Galfile("fish.gal", path = Path)
+summary(Array.Info)
+
+# Overview of the array layout
+ summary(Array.Info$layout)
+```
+
+```{r marray_summary_spot}
+summary(Array.Info$gnames )
+```
+
+```{r array_class_layout}
+getClass("marrayLayout")
+```
+
+```{r marray_read_spot}
+data_marry<-read.Spot(path = Path,
+                       layout = Array.Info$layout,
+                       gnames = Array.Info$gnames,
+                       target=Exp.Info)
+```
+
+```{r marray_summary}
+summary(data_marry)
+```
+
+```{r,eval=FALSE}
+## Vignette 
+vignette ("marrayClasses")
+vignette ("marrayClassesShort")
+vignette ("marrayInput")
+```
+
+To conclude this chapter, we will now introduce the import functions in the `limma` package (Smyth, 2005). These are the functions `read.maimages` and `read.imagene`, which can be used to import data from various array formats. We will now re-import the spot files from the `marray` package.First, we need to install the `limma` package.
+
+```{r install_limma, eval=FALSE}
+
+BiocManager::install("limma ")
+```
+
+Then, we load the package:
+
+```{r load_limma}
+library(limma )
+```
+
+In the first step, we read in the targets file, which contains information about the experiment, such as the names of the Spot files, the experimental conditions for the Cy3 and Cy5 channels, and the slide numbers.
+
+```{r}
+## Reading in the experimental information
+Infos <- readTargets(file = Files[6])
+Infos
+```
+
+Second step: import the expression data.
+
+```{rimport_exp_data_using_maimages}
+RG <- read.maimages(Infos$Names, path = Path, source = "spot")
+RG
+```
+
+The resulting object is of the class `RGList`. It contains several components, including the raw signal intensities for the red and green channels (`R` and `G`), background intensities (`Rb` and `Gb`), and additional metadata.
+
+We can check the structure of the object to understand its contents more clearly:
+
+```{r RGList_class}
+getClass("RGList")
+
+```
+
+In the case of single-colour arrays, the imported data is stored in an object of class `EListRaw`.
+
+```{r}
+## Information about the "EListRaw" class
+getClass("EListRaw")
+```
+
+The limma package includes a comprehensive user guide with detailed explanations, examples, and workflows for various types of microarray and expression data analyses. You can open the documentation directly from R using the following command:
+
+```{r limma_user_guide, eval=FALSE}
+## Open the limma User Guide
+limmaUsersGuide()
+
+```
+
+This will open a PDF manual containing step-by-step instructions, background information, and practical examples for analyzing both single- and two-colour microarray data.
+
+::: callout-tip
+The *limma* User Guide is one of the most valuable resources for learning and applying microarray analysis in R. It provides worked examples for Spot, Agilent, Illumina, and Affymetrix data.
+:::
